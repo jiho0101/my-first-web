@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { fetchPosts } from "../../lib/posts";
 import PostList from "../../components/PostList";
 
@@ -7,7 +8,6 @@ export const metadata = {
 };
 
 export default async function PostsPage() {
-  // Supabase에서 게시글 데이터 조회
   const fetchedPosts = await fetchPosts();
 
   return (
@@ -21,13 +21,20 @@ export default async function PostsPage() {
         </p>
       </header>
 
-      {/* 게시글이 없을 때 */}
       {fetchedPosts.length === 0 ? (
-        <div className="text-center py-12">
-          <p className="text-gray-500 text-lg">게시글이 없습니다.</p>
+        <div className="rounded-3xl border border-dashed border-gray-300 bg-white p-10 text-center shadow-sm">
+          <p className="text-gray-600 text-lg">아직 작성된 게시글이 없어요.</p>
+          <p className="mt-3 text-gray-500">
+            첫 게시글을 작성하고 블로그를 채워보세요.
+          </p>
+          <Link
+            href="/posts/new"
+            className="mt-6 inline-flex items-center justify-center rounded-full bg-blue-600 px-6 py-3 text-sm font-semibold text-white shadow-sm hover:bg-blue-700 transition-colors"
+          >
+            새 글 작성하기
+          </Link>
         </div>
       ) : (
-        /* 클라이언트 컴포넌트로 초기 데이터를 넘겨주어 상태 관리(검색)를 위임합니다. */
         <PostList initialPosts={fetchedPosts} />
       )}
     </div>

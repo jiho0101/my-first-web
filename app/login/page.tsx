@@ -3,6 +3,7 @@
 import { useState, FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { signInWithEmail } from "../../lib/auth";
+import { getErrorMessage } from "../../lib/error-message";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -16,21 +17,29 @@ export default function LoginPage() {
     setErrorMessage("");
     setIsLoading(true);
 
-    const { data, error } = await signInWithEmail(email, password);
+    try {
+      const { data, error } = await signInWithEmail(email, password);
 
-    setIsLoading(false);
+      if (error) {
+        console.error("로그인 에러 원문:", error);
+        setErrorMessage(getErrorMessage(error));
+        return;
+      }
 
-    if (error) {
-      setErrorMessage(error.message);
-      return;
+      if (data?.session) {
+        router.push("/posts");
+        router.refresh();
+        return;
+      }
+
+      console.error("로그인 에러: 세션이 반환되지 않았습니다.");
+      setErrorMessage(getErrorMessage("No session returned"));
+    } catch (error) {
+      console.error("로그인 요청 중 네트워크/런타임 에러:", error);
+      setErrorMessage(getErrorMessage(error));
+    } finally {
+      setIsLoading(false);
     }
-
-    if (data?.session) {
-      router.push("/posts");
-      return;
-    }
-
-    setErrorMessage("로그인에 실패했습니다. 다시 시도해 주세요.");
   };
 
   return (

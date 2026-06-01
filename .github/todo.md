@@ -1,4 +1,4 @@
-﻿# Project Tasks
+# Project Tasks
 
 ## Ch7 Foundation ✅
 - [x] Next.js 16 App Router setup
@@ -37,3 +37,22 @@
 - [ ] Implement RLS policies for profiles table
 - [ ] Test RLS enforcement
 - [ ] Update context.md with RLS completion
+
+## Ch12 Error Handling & UX (Completed) ✅
+- [x] Create centralized error mapping utility (`lib/error-message.ts`)
+- [x] Distinguish between empty checks and min length checks on `PostForm.tsx` validation
+- [x] Refine error logs: keep original developer logs in `console.error` and show gentle Korean text to users
+- [x] Add dynamic page-level error/loading boundaries (`error.tsx`/`loading.tsx` inside `/app` and `/app/posts`)
+- [x] Prevent submission double clicking by disabling submit button and input fields during submit actions
+- [x] Create Playwright E2E automated test suite (`tests/auth-crud.spec.ts`)
+- [x] Configure Playwright options to load `.env.local` variables, set `baseURL`, and setup auto `webServer` dev script
+- [x] Ensure production compile (`npm run build`) is fully verified and clean
+
+## 배포 및 원격 최종 검증 (Pending) 📋
+- [ ] Vercel 프로덕션 빌드 배포 및 도메인 접속 확인 (**확인 필요**)
+- [ ] Vercel 대시보드 환경변수 (`NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`) 누락 없는지 대조 (**확인 필요**)
+- [ ] 실운영 Supabase 인스턴스에서 E2E 테스트 계정 (`TEST_EMAIL`) 실제 생성 및 권한 검증 (**확인 필요**)
+- [ ] Vercel 배포 URL 상에서 회원가입/로그인/글작성 최종 수동 시나리오 작동 검증 (**확인 필요**)
+
+
+

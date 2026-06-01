@@ -18,13 +18,13 @@ export async function fetchPosts(): Promise<Post[]> {
 
     if (error) {
       console.error('Failed to fetch posts from Supabase:', error);
-      return [];
+      throw new Error('게시글을 불러오는 중 문제가 발생했습니다.');
     }
 
     return data || [];
   } catch (err) {
     console.error('Error fetching posts:', err);
-    return [];
+    throw new Error('게시글을 불러오는 중 문제가 발생했습니다.');
   }
 }
 
@@ -35,17 +35,17 @@ export async function getPost(id: string): Promise<Post | null> {
       .from('posts')
       .select('id, user_id, title, content, created_at')
       .eq('id', id)
-      .single();
+      .maybeSingle();
 
     if (error) {
       console.error('Failed to fetch post from Supabase:', error);
-      return null;
+      throw new Error('게시글을 불러오는 중 문제가 발생했습니다.');
     }
 
     return data;
   } catch (err) {
     console.error('Error fetching post:', err);
-    return null;
+    throw new Error('게시글을 불러오는 중 문제가 발생했습니다.');
   }
 }
 
@@ -63,13 +63,13 @@ export async function createPost(
 
     if (error) {
       console.error('Failed to create post:', error);
-      return null;
+      throw error;
     }
 
     return data;
   } catch (err) {
     console.error('Error creating post:', err);
-    return null;
+    throw err;
   }
 }
 
@@ -88,13 +88,13 @@ export async function updatePost(
 
     if (error) {
       console.error('Failed to update post:', error);
-      return null;
+      throw error;
     }
 
     return data;
   } catch (err) {
     console.error('Error updating post:', err);
-    return null;
+    throw err;
   }
 }
 
@@ -104,12 +104,12 @@ export async function deletePost(id: string): Promise<boolean> {
 
     if (error) {
       console.error('Failed to delete post:', error);
-      return false;
+      throw error;
     }
 
     return true;
   } catch (err) {
     console.error('Error deleting post:', err);
-    return false;
+    throw err;
   }
 }
