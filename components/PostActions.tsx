@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/contexts/AuthContext';
 import { updatePost, deletePost } from '@/lib/posts';
+import { getErrorMessage } from '@/lib/error-message';
 
 interface PostActionsProps {
   postId: string;
@@ -20,26 +21,63 @@ export default function PostActions({ postId, userId, initialTitle, initialConte
   const [content, setContent] = useState(initialContent);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
+  const [titleError, setTitleError] = useState('');
+  const [contentError, setContentError] = useState('');
 
-  // UI-only 분기입니다. 실제 보안은 Ch11 RLS에서 처리됩니다.
+  // UI-only 분기입니다. 실제 권한 차단은 Supabase RLS에서 처리됩니다.
   const isAuthor = user?.id === userId;
 
   if (!isAuthor) {
     return null;
   }
 
+  const validateEditForm = () => {
+    let isValid = true;
+    const trimmedTitle = title.trim();
+    const trimmedContent = content.trim();
+
+    if (!trimmedTitle) {
+      setTitleError('제목은 필수 입력 항목입니다.');
+      isValid = false;
+    } else if (trimmedTitle.length < 2) {
+      setTitleError('제목은 최소 2자 이상 입력해야 합니다.');
+      isValid = false;
+    } else {
+      setTitleError('');
+    }
+
+    if (!trimmedContent) {
+      setContentError('내용은 필수 입력 항목입니다.');
+      isValid = false;
+    } else if (trimmedContent.length < 10) {
+      setContentError('내용은 최소 10자 이상 입력해야 합니다.');
+      isValid = false;
+    } else {
+      setContentError('');
+    }
+
+    return isValid;
+  };
+
   const handleUpdate = async () => {
     setErrorMessage('');
+
+    if (!validateEditForm()) {
+      return;
+    }
+
     setIsSubmitting(true);
 
     try {
-      const updatedPost = await updatePost(postId, title, content);
+      const updatedPost = await updatePost(postId, title.trim(), content.trim());
       if (!updatedPost) {
-        throw new Error('게시글 수정에 실패했습니다.');
+        throw new Error('Supabase update failed or returned null.');
       }
       router.push('/posts');
+      router.refresh();
     } catch (error) {
-      setErrorMessage(error instanceof Error ? error.message : '게시글 수정 중 오류가 발생했습니다.');
+      console.error('게시글 수정 중 서버/Supabase 에러 발생:', error);
+      setErrorMessage(getErrorMessage(error));
     } finally {
       setIsSubmitting(false);
     }
@@ -57,11 +95,13 @@ export default function PostActions({ postId, userId, initialTitle, initialConte
     try {
       const deleted = await deletePost(postId);
       if (!deleted) {
-        throw new Error('게시글 삭제에 실패했습니다.');
+        throw new Error('Supabase delete failed.');
       }
       router.push('/posts');
+      router.refresh();
     } catch (error) {
-      setErrorMessage(error instanceof Error ? error.message : '게시글 삭제 중 오류가 발생했습니다.');
+      console.error('게시글 삭제 중 서버/Supabase 에러 발생:', error);
+      setErrorMessage(getErrorMessage(error));
     } finally {
       setIsSubmitting(false);
     }
@@ -85,9 +125,16 @@ export default function PostActions({ postId, userId, initialTitle, initialConte
               id="edit-title"
               type="text"
               value={title}
-              onChange={(e) => setTitle(e.target.value)}
-              className="block w-full rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500"
+              onChange={(e) => {
+                setTitle(e.target.value);
+                if (titleError) {
+                  setTitleError('');
+                }
+              }}
+              disabled={isSubmitting}
+              className={`block w-full rounded-lg border bg-white px-4 py-2 text-sm focus:outline-none focus:ring-2 ${titleError ? 'border-red-300 ring-red-300' : 'border-gray-300 focus:border-blue-500 focus:ring-blue-500'}`}
             />
+            {titleError && <p className="mt-2 text-sm text-red-600">{titleError}</p>}
           </div>
           <div>
             <label htmlFor="edit-content" className="block text-sm font-medium text-gray-700 mb-2">
@@ -96,10 +143,17 @@ export default function PostActions({ postId, userId, initialTitle, initialConte
             <textarea
               id="edit-content"
               value={content}
-              onChange={(e) => setContent(e.target.value)}
+              onChange={(e) => {
+                setContent(e.target.value);
+                if (contentError) {
+                  setContentError('');
+                }
+              }}
               rows={6}
-              className="block w-full rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500"
+              disabled={isSubmitting}
+              className={`block w-full rounded-lg border bg-white px-4 py-2 text-sm focus:outline-none focus:ring-2 ${contentError ? 'border-red-300 ring-red-300' : 'border-gray-300 focus:border-blue-500 focus:ring-blue-500'}`}
             />
+            {contentError && <p className="mt-2 text-sm text-red-600">{contentError}</p>}
           </div>
           <div className="flex gap-3">
             <button
@@ -108,13 +162,20 @@ export default function PostActions({ postId, userId, initialTitle, initialConte
               disabled={isSubmitting}
               className={`inline-flex items-center justify-center rounded-md px-4 py-2 text-sm font-medium text-white ${isSubmitting ? 'bg-blue-300 cursor-not-allowed' : 'bg-blue-600 hover:bg-blue-700'}`}
             >
-              저장
+              {isSubmitting ? '저장 중...' : '저장'}
             </button>
             <button
               type="button"
-              onClick={() => setIsEditing(false)}
+              onClick={() => {
+                setIsEditing(false);
+                setTitle(initialTitle);
+                setContent(initialContent);
+                setTitleError('');
+                setContentError('');
+                setErrorMessage('');
+              }}
               disabled={isSubmitting}
-              className="inline-flex items-center justify-center rounded-md bg-gray-200 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-300"
+              className="inline-flex items-center justify-center rounded-md bg-gray-200 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-300 disabled:cursor-not-allowed disabled:opacity-50"
             >
               취소
             </button>
@@ -133,9 +194,9 @@ export default function PostActions({ postId, userId, initialTitle, initialConte
             type="button"
             onClick={handleDelete}
             disabled={isSubmitting}
-            className="inline-flex items-center justify-center rounded-md bg-red-600 px-4 py-2 text-sm font-medium text-white hover:bg-red-700"
+            className="inline-flex items-center justify-center rounded-md bg-red-600 px-4 py-2 text-sm font-medium text-white hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-50"
           >
-            삭제
+            {isSubmitting ? '삭제 중...' : '삭제'}
           </button>
         </div>
       )}

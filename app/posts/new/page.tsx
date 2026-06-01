@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation'
 import { useAuth } from '../../../contexts/AuthContext'
 import PostForm from '../../../components/PostForm'
 import { createPost } from '../../../lib/posts'
+import { getErrorMessage } from '../../../lib/error-message'
 
 export default function NewPostPage() {
   const router = useRouter()
@@ -42,11 +43,12 @@ export default function NewPostPage() {
     try {
       const newPost = await createPost(title, content, user.id)
       if (!newPost) {
-        throw new Error('게시글 작성에 실패했습니다.')
+        throw new Error('Supabase insert failed or returned null.')
       }
       router.push(`/posts/${newPost.id}`)
     } catch (error) {
-      setErrorMessage(error instanceof Error ? error.message : '게시글 작성 중 오류가 발생했습니다.')
+      console.error('게시글 작성 중 서버/Supabase 에러 발생:', error)
+      setErrorMessage(getErrorMessage(error))
     } finally {
       setIsSubmitting(false)
     }

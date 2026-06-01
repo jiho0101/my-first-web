@@ -3,6 +3,7 @@
 import { useState, FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { signUpWithEmail } from "../../lib/auth";
+import { getErrorMessage } from "../../lib/error-message";
 
 export default function SignupPage() {
   const router = useRouter();
@@ -19,22 +20,29 @@ export default function SignupPage() {
     setSuccessMessage("");
     setIsLoading(true);
 
-    const { data, error } = await signUpWithEmail(email, password, name);
+    try {
+      const { data, error } = await signUpWithEmail(email, password, name);
 
-    setIsLoading(false);
+      if (error) {
+        console.error("회원가입 에러 원문:", error);
+        setErrorMessage(getErrorMessage(error));
+        return;
+      }
 
-    if (error) {
-      setErrorMessage(error.message);
-      return;
+      if (data) {
+        setSuccessMessage("가입 완료. 로그인하세요.");
+        router.push("/login");
+        return;
+      }
+
+      console.error("회원가입 에러: 데이터가 반환되지 않았습니다.");
+      setErrorMessage(getErrorMessage("No data returned"));
+    } catch (error) {
+      console.error("회원가입 요청 중 네트워크/런타임 에러:", error);
+      setErrorMessage(getErrorMessage(error));
+    } finally {
+      setIsLoading(false);
     }
-
-    if (data) {
-      setSuccessMessage("가입 완료. 로그인하세요.");
-      router.push("/login");
-      return;
-    }
-
-    setErrorMessage("회원가입에 실패했습니다. 다시 시도해 주세요.");
   };
 
   return (

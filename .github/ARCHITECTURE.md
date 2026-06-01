@@ -7,6 +7,7 @@ This is a blog application built with Next.js 16 App Router and Supabase backend
 - **Ch9**: Email/password authentication
 - **Ch10**: Posts CRUD operations (Create, Read, Update, Delete)
 - **Ch11**: Row-Level Security policies for data protection
+- **Ch12**: Centralized error mapping, form validation rules, and loading/error boundaries for polished UX
 
 ## 2. Tech Stack
 
@@ -73,19 +74,23 @@ CREATE TABLE profiles (
 
 **Relationship**: `profiles` (1) ← → (N) `posts`
 
-## 5. App Router Structure (Post-Ch10)
+## 5. App Router Structure (Post-Ch12)
 
 ```
 app/
 ├─ page.tsx                    # Home
 ├─ layout.tsx                  # Root layout + AuthProvider
 ├─ globals.css                 # Design tokens & colors
+├─ error.tsx                   # Global client error fallback (Client) [NEW]
+├─ loading.tsx                 # Global page load skeleton (Client) [NEW]
 ├─ login/
 │  └─ page.tsx                # Login form (Client)
 ├─ signup/
 │  └─ page.tsx                # Signup form (Client)
 └─ posts/
    ├─ page.tsx                # Posts list (Server)
+   ├─ error.tsx               # Posts list error boundary (Client) [NEW]
+   ├─ loading.tsx             # Posts list skeleton loader (Client) [NEW]
    ├─ new/
    │  └─ page.tsx             # Create post form (Client, protected)
    └─ [id]/
@@ -94,7 +99,7 @@ app/
 components/
 ├─ AuthNav.tsx                # Navigation + auth status (Client)
 ├─ PostActions.tsx            # Post edit/delete UI (Client)
-├─ PostForm.tsx               # Shared post form (Client)
+├─ PostForm.tsx               # Shared post form (Client with validations)
 ├─ PostList.tsx               # Posts list display (Client search/filter)
 ├─ SearchBar.tsx              # Search UI (Client)
 └─ ui/
@@ -105,6 +110,7 @@ contexts/
 
 lib/
 ├─ auth.ts                    # signInWithEmail, signUpWithEmail, signOut
+├─ error-message.ts           # Central error translation helper (Client) [NEW]
 ├─ posts.ts                   # fetchPosts, getPost, createPost, updatePost, deletePost
 ├─ supabase/
 │  └─ client.ts              # createBrowserClient for posts CRUD
@@ -205,7 +211,33 @@ NEXT_PUBLIC_SUPABASE_ANON_KEY=eyJhbGci...
 - ❌ Do NOT mix Tailwind classes unnecessarily
 - ✅ Use CSS variables from globals.css for colors
 
-## 12. Testing & Build
+## 12. Error Handling & Central Translation Architecture (Ch12)
+
+The application utilizes a multi-layered error handling and defensive input validation structure:
+
+### A. Centralized Error Translation (`lib/error-message.ts`)
+- Translates technical database, network, and authentication errors into polite, action-oriented Korean messages.
+- Key translations:
+  - RLS permission restrictions (Code `42501`) → `"이 작업을 수행할 권한이 없습니다."`
+  - Network outage / connection failure (`Failed to fetch`) → `"인터넷 연결을 확인해주세요."`
+  - Resource missing (`not found` or code `PGRST116`) → `"요청한 게시글을 찾을 수 없습니다."`
+  - Incorrect login credentials → `"이메일 또는 비밀번호가 올바르지 않습니다."`
+  - Registering already taken email → `"이미 가입된 이메일 주소입니다."`
+  - Fallback (Default) → `"일시적인 오류가 발생했습니다. 잠시 후 다시 시도해주세요."`
+- Keeps development stacks clear by preserving and printing the original error to `console.error`.
+
+### B. Client-side Form Validation (`components/PostForm.tsx`)
+- Immediate visual feedback on form inputs before API requests are fired.
+- Differentiates between:
+  - Required (Empty checking) vs Length constraints (e.g., minimum 2 chars for titles, 10 chars for post content).
+- Immediate error clearance on keystroke to keep the interactive flow smooth.
+- Disables all fields and the primary submission button during active loading states to completely block double clicks and duplicate submissions.
+
+### C. Page-Level Loading & Error Boundaries
+- Centralized recovery UI boundaries via `error.tsx` containing easy action retries (`reset()`) and home page redirection.
+- Dynamic route level skeleton loaders via `loading.tsx` for high-fidelity UX during data hydration latency.
+
+## 13. Testing & Build
 
 ```bash
 # Development
